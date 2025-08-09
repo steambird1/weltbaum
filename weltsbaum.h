@@ -1,6 +1,3 @@
-/*
-
-*/
 #define WB_ON_64BIT
 
 #include <cstdio>
@@ -144,8 +141,39 @@ typedef struct {
 	wbany_pt			resv;
 } wb_edeluser_t, *wb_edeluser_pt;
 
+typedef struct {
+	wbtime_t			origin;
+	wbtime_t			current_offset;
+	wbnamelist_pt		target;
+	wbcategory_t		filler;
+	wbany_pt			resv;
+} wb_etimeop_t, *wb_etimeop_pt;
+
+typedef struct {
+	wbdata_t			location;
+	wbany_pt			placement;
+	wbsize_t			size;
+	wbcategory_t		method;
+	wbany_pt			resv;
+} wb_espaceop_t, *wb_espaceop_pt;
+
+typedef struct			wb_elogicop_t;
+typedef struct			wb_elogicop_t	*wb_elogicop_pt;
+
+struct wb_elogicop_t {
+	wbany_pt			event_pt;
+	wb_elogicop_pt		next;
+};
+
 typedef wbsignal_t		wb_rcreateuser_t, *wb_rcreateuser_pt;
 typedef wbsize_t		wb_rdeluser_t, *wb_rdeluser_pt;
+typedef wbsize_t		wb_rtimeop_t, *wb_rtimeop_pt;
+typedef wbhandle_t		wb_rspaceop_t, *wb_rspaceop_pt;
+
+typedef struct {
+	wbsignal_t			result;
+	wbsize_t			size;
+} wb_rlogicop_t, *wb_rlogicop_pt;
 
 // In accordance with the actual condition.
 constexpr wbsize_t		allocsize				= 6800000;
@@ -934,6 +962,29 @@ wb_interface wbsignal_t wb_reserve_data(wbhandle_t handle) {
 	}
 	else {
 		wb_failed(wb_earg);
+	}
+}
+
+/*
+wb_remove_data(
+	[in]		wbhandle_t		handle
+) :
+	[out]		bool
+Remove data and return whether the data is free. Require handle permission (unlink).
+*/
+wb_interface bool wb_remove_data(wbhandle_t handle) {
+	if (!(handle.perm & wb_handle_unlinkable)) {
+		wb_failed_noret(wb_eperm);
+		return false;
+	}
+	if (handle.node->category & wb_cat_data) {
+		bool res = wb_data_unrefer((wbsubdata_pt)handle.node->object);
+		wb_unlink_node(handle.node);
+		return res;
+	}
+	else {
+		wb_failed_noret(wb_earg);
+		return false;
 	}
 }
 
